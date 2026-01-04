@@ -223,9 +223,12 @@ ARG FA_REPO
 RUN --mount=type=bind,from=build_pytorch,src=/app/install/,target=/install \
     pip install /install/*.whl
 RUN git clone ${FA_REPO}
+# Need a patch for flash attention could just use a fork instead.
+COPY ./patches/rocm-flash-attention.patch /workspace/rocm-flash-attention.patch
 RUN cd flash-attention \
     && git checkout ${FA_BRANCH} \
     && git submodule update --init \
+    && git apply /workspace/rocm-flash-attention.patch \
     && FLASH_ATTENTION_TRITON_AMD_ENABLE="TRUE" GPU_ARCHS="gfx1201" python3 setup.py bdist_wheel --dist-dir=dist
     # Allow gfx1201 
     #    && GPU_ARCHS=$(echo ${PYTORCH_ROCM_ARCH} | sed -e 's/;gfx1[0-9]\{3\}//g') python3 setup.py bdist_wheel --dist-dir=dist
